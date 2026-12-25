@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자전거 공임나라 | 송도·청라 정비 예약</title>
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#10251f;--sub:#52665f;--line:#c9d5d1;--main:#006b54;--on:#fff;--tag:#ffd23f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a17;--card:#182622;--ink:#e8f1ee;--sub:#a3b8b1;--line:#324640;--main:#4fd1ad;--on:#06231b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:480px;margin:auto;padding:24px 16px 48px}
+h1{margin:0;font-size:2rem;line-height:1.25;border-bottom:8px solid var(--tag);padding-bottom:12px}
+p{color:var(--sub)}
+fieldset{border:0;padding:0;margin:28px 0 0}
+legend{font-weight:700;margin-bottom:8px}
+label.opt{display:flex;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:8px}
+label.opt:has(:checked){border:2px solid var(--main);padding:11px}
+input,button{font:inherit;accent-color:var(--main)}
+input:not([type=radio]){width:100%;padding:12px;margin-bottom:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{width:100%;margin-top:20px;padding:14px;border:0;border-radius:6px;background:var(--main);color:var(--on);font-weight:700}
+#done{margin-top:16px;background:var(--card);border-left:8px solid var(--tag);padding:12px;white-space:pre-line}
+#done:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>자전거 공임나라</h1>
+<p>공임을 먼저 확인하고, 송도·청라에서 정비를 예약하세요. 표시된 금액은 예시이며 부품값은 별도입니다.</p>
+<form id="f">
+<fieldset><legend>지점</legend>
+<label class="opt"><span><input type="radio" name="shop" value="송도점" required> 송도점</span></label>
+<label class="opt"><span><input type="radio" name="shop" value="청라점"> 청라점</span></label>
+</fieldset>
+<fieldset id="jobs"><legend>정비 항목</legend></fieldset>
+<fieldset><legend>방문 일시</legend>
+<input type="date" id="date" aria-label="날짜" required>
+<input type="time" id="time" aria-label="시간" min="10:00" max="19:00" required>
+</fieldset>
+<fieldset><legend>예약자</legend>
+<input id="name" placeholder="이름" aria-label="이름" required>
+<input id="tel" type="tel" placeholder="연락처" aria-label="연락처" required>
+</fieldset>
+<button>예약 내용 확인하기</button>
+</form>
+<div id="done" role="status"></div>
+</main>
+<script>
+// 여기서 정비 항목과 공임을 고치세요
+const JOBS=[["펑크 수리",8000],["브레이크 조정",10000],["변속기 조정",12000],["체인 교체",10000],["기본 점검",15000]];
+const $=id=>document.getElementById(id);
+JOBS.forEach(([n,p],i)=>$("jobs").insertAdjacentHTML("beforeend",
+`<label class="opt"><span><input type="radio" name="job" value="${i}" required> ${n}</span><b>${p.toLocaleString()}원</b></label>`));
+const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$("date").min=d.toISOString().slice(0,10);
+$("f").addEventListener("submit",e=>{
+  e.preventDefault();
+  const f=e.target,[n,p]=JOBS[f.job.value];
+  $("done").textContent=`시안 화면이라 아직 예약이 접수되지는 않습니다.\n${f.shop.value} / ${n} / 공임 ${p.toLocaleString()}원\n${$("date").value} ${$("time").value}\n${$("name").value} (${$("tel").value})`;
+  $("done").scrollIntoView();
+});
+</script>
+</body>
+</html>
