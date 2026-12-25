@@ -26,14 +26,22 @@ button{width:100%;margin-top:20px;padding:14px;border:0;border-radius:6px;backgr
 <body>
 <main>
 <h1>자전거 공임나라</h1>
-<p>공임을 먼저 확인하고, 송도·청라에서 정비를 예약하세요. 표시된 금액은 예시이며 부품값은 별도입니다.</p>
+<p>공임을 먼저 확인하고, 송도·청라에서 정비를 예약하세요. 부품 포함 여부는 항목 이름을 확인해 주세요.</p>
 <form id="f">
 <fieldset><legend>지점</legend>
 <label class="opt"><span><input type="radio" name="shop" value="송도점" required> 송도점</span></label>
 <label class="opt"><span><input type="radio" name="shop" value="청라점"> 청라점</span></label>
 </fieldset>
-<fieldset id="jobs"><legend>정비 항목</legend></fieldset>
-<fieldset><legend>방문 일시</legend>
+<fieldset id="jobs"><legend>정비 항목 (여러 개 선택 가능)</legend></fieldset>
+<fieldset><legend>출장</legend>
+<label class="opt"><span><input type="checkbox" id="trip"> <span id="area">출장 요청 (지점을 먼저 선택하세요)</span></span><b>10,000원</b></label>
+<input id="addr" placeholder="방문 주소" aria-label="방문 주소" hidden>
+</fieldset>
+<fieldset><legend>폐자전거 매입 (손님께 드리는 금액)</legend>
+<p>1~9대는 1대당 7,000원, 10대 이상은 1대당 8,000원</p>
+<input type="number" id="qty" min="0" step="1" placeholder="매입 요청 대수" aria-label="매입 요청 대수">
+</fieldset>
+<fieldset><legend>방문·출장 일시</legend>
 <input type="date" id="date" aria-label="날짜" required>
 <input type="time" id="time" aria-label="시간" min="10:00" max="19:00" required>
 </fieldset>
@@ -47,15 +55,54 @@ button{width:100%;margin-top:20px;padding:14px;border:0;border-radius:6px;backgr
 </main>
 <script>
 // 여기서 정비 항목과 공임을 고치세요
-const JOBS=[["펑크 수리",8000],["브레이크 조정",10000],["변속기 조정",12000],["체인 교체",10000],["기본 점검",15000]];
+const JOBS=[
+["일반자전거 튜브교체 (튜브+공임)", 15000],
+["일반자전거 타이어 교체 (기본타이어+공임)", 30000],
+["전기자전거(구동축) 튜브교체", 35000],
+["전기자전거(구동축) 타이어교체", 40000],
+["팻바이크 튜브교체", 20000],
+["팻바이크 타이어 교체", 40000],
+["디트로네 튜브·타이어 정비 공임", 15000],
+["변속기 세팅", 10000],
+["행어 교정", 15000],
+["리코일 (한쪽)", 30000],
+["브레이크 패드 교체 (양쪽 공임)", 20000],
+["유압브레이크 블리딩 (한쪽)", 40000],
+["유압브레이크 블리딩 (앞뒤)", 60000],
+["스포크 교체 (첫 1개, 추가 1개당 5,000원)", 25000],
+["스티어러 튜브 커팅 (카본)", 20000],
+["스티어러 튜브 커팅 (알루)", 10000],
+["프레임 교체 (새 프레임으로 이식)", 150000],
+["완성차 분해 (개별포장)", 100000],
+["인터널 핸들바 유압 로드 완성차 조립", 150000],
+["인터널 케이블작업 박스 완성차", 100000],
+["일반완성차 조립 (박스배송 제품)", 50000]
+];
 const $=id=>document.getElementById(id);
 JOBS.forEach(([n,p],i)=>$("jobs").insertAdjacentHTML("beforeend",
-`<label class="opt"><span><input type="radio" name="job" value="${i}" required> ${n}</span><b>${p.toLocaleString()}원</b></label>`));
+`<label class="opt"><span><input type="checkbox" name="job" value="${i}"> ${n}</span><b>${p.toLocaleString()}원</b></label>`));
 const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$("date").min=d.toISOString().slice(0,10);
+const AREA={"송도점":"송도 지역 출장 (2대까지)","청라점":"청라·루원시티 출장 (2대까지)"};
+$("f").addEventListener("change",e=>{
+  if(e.target.name==="shop"){$("area").textContent=AREA[e.target.value];}
+  $("addr").hidden=!$("trip").checked;$("addr").required=$("trip").checked;
+  $("done").textContent="";
+});
 $("f").addEventListener("submit",e=>{
   e.preventDefault();
-  const f=e.target,[n,p]=JOBS[f.job.value];
-  $("done").textContent=`시안 화면이라 아직 예약이 접수되지는 않습니다.\n${f.shop.value} / ${n} / 공임 ${p.toLocaleString()}원\n${$("date").value} ${$("time").value}\n${$("name").value} (${$("tel").value})`;
+  const shop=e.target.shop.value;
+  const picked=[...document.querySelectorAll("[name=job]:checked")].map(c=>JOBS[c.value]);
+  const qty=Number($("qty").value);
+  const won=v=>v.toLocaleString()+"원";
+  if(!picked.length&&!qty){$("done").textContent="정비 항목을 고르거나 매입 대수를 입력해 주세요.";$("done").scrollIntoView();return;}
+  const items=picked.slice();
+  if($("trip").checked)items.push([AREA[shop],10000]);
+  const lines=[shop,...items.map(([n,p])=>`${n}: ${won(p)}`)];
+  if(items.length)lines.push(`결제 예상 금액: ${won(items.reduce((t,[,p])=>t+p,0))}`);
+  if(qty)lines.push(`폐자전거 매입 ${qty}대, 받으실 금액: ${won(qty*(qty>=10?8000:7000))}`);
+  if($("trip").checked)lines.push(`주소: ${$("addr").value}`);
+  lines.push(`${$("date").value} ${$("time").value}`,`${$("name").value} (${$("tel").value})`);
+  $("done").textContent="시안 화면이라 아직 예약이 접수되지는 않습니다.\n"+lines.join("\n");
   $("done").scrollIntoView();
 });
 </script>
